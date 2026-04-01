@@ -1,0 +1,843 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>TEST for Timeline – Gravity Global</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    *{margin:0;padding:0;box-sizing:border-box}
+    body{
+      font-family:'Poppins',sans-serif;
+      background:#111111;
+      color:#F5F7FA;
+      min-height:100vh;
+      display:flex;
+      flex-direction:column;
+    }
+    header{
+      background:#111111;
+      border-bottom:1px solid #333;
+      padding:16px 32px;
+      display:flex;
+      align-items:center;
+      gap:16px;
+      position:sticky;
+      top:0;
+      z-index:100;
+    }
+    header img{height:60px}
+    header .fallback-logo{
+      font-size:28px;
+      font-weight:700;
+      letter-spacing:2px;
+      color:#F5F7FA;
+    }
+    .container{
+      flex:1;
+      overflow:auto;
+      padding:24px 32px 120px;
+    }
+    h1{
+      font-size:20px;
+      font-weight:600;
+      color:#F5F7FA;
+      margin-bottom:4px;
+    }
+    .subtitle{
+      font-size:13px;
+      color:#999;
+      margin-bottom:12px;
+    }
+
+    .timeline-toolbar{
+      margin-bottom:12px;
+      display:flex;
+      gap:8px;
+    }
+    .timeline-toolbar button{
+      background:#222;
+      color:#F5F7FA;
+      border:1px solid #444;
+      border-radius:4px;
+      padding:4px 10px;
+      font-size:11px;
+      cursor:pointer;
+    }
+    .timeline-toolbar button:hover{
+      background:#333;
+    }
+
+    .gantt-wrapper{
+      overflow-x:auto;
+      position:relative;
+    }
+    table.gantt{
+      border-collapse:collapse;
+      width:max-content;
+      min-width:100%;
+    }
+    table.gantt th,
+    table.gantt td{
+      padding:0;
+      vertical-align:middle;
+      border:none;
+    }
+
+    /* Header row */
+    .gantt thead th{
+      position:sticky;
+      top:0;
+      z-index:10;
+      background:#1a1a1a;
+      font-size:11px;
+      font-weight:500;
+      color:#999;
+      text-align:center;
+      padding:6px 0;
+      border-bottom:1px solid #333;
+    }
+    .gantt thead th.task-header{
+      text-align:left;
+      padding-left:12px;
+      min-width:320px;
+      max-width:320px;
+      width:320px;
+      background:#1a1a1a;
+      position:sticky;
+      left:0;
+      z-index:20;
+    }
+    .gantt thead th.week-col{
+      min-width:70px;
+      width:70px;
+    }
+    .gantt thead th.month-boundary{
+      border-left:2px solid #555;
+      font-weight:600;
+      color:#ccc;
+    }
+
+    /* Task name column */
+    .gantt td.task-name{
+      position:sticky;
+      left:0;
+      z-index:5;
+      background:#111111;
+      min-width:320px;
+      max-width:320px;
+      width:320px;
+      padding:4px 12px;
+      font-size:12px;
+      white-space:nowrap;
+      overflow:hidden;
+      text-overflow:ellipsis;
+      border-bottom:1px solid #1e1e1e;
+    }
+    .gantt td.task-name.section-row{
+      font-weight:600;
+      font-size:13px;
+      color:#B7E39B;
+      padding-top:14px;
+      padding-bottom:6px;
+      border-bottom:1px solid #333;
+      background:#151515;
+    }
+    .gantt td.task-name.parent-task{
+      font-weight:500;
+      color:#F5F7FA;
+      padding-left:16px;
+    }
+    .gantt td.task-name.subtask{
+      color:#ccc;
+      font-weight:400;
+      padding-left:28px;
+    }
+    .gantt td.task-name.subsubtask{
+      color:#aaa;
+      font-weight:300;
+      padding-left:40px;
+      font-size:11px;
+    }
+
+    .task-toggle{
+      display:inline-flex;
+      align-items:center;
+      justify-content:center;
+      width:14px;
+      height:14px;
+      margin-right:6px;
+      font-size:10px;
+      border-radius:2px;
+      border:1px solid #444;
+      cursor:pointer;
+      user-select:none;
+    }
+    .task-toggle.empty{
+      border-color:transparent;
+      cursor:default;
+    }
+    .gantt tr.collapsed{
+      display:none;
+    }
+
+    /* Timeline cells */
+    .gantt td.timeline-cell{
+      position:relative;
+      height:28px;
+      border-bottom:1px solid #1e1e1e;
+      border-left:1px solid #1a1a1a;
+      padding:0;
+    }
+    .gantt td.timeline-cell.month-boundary{
+      border-left:2px solid #333;
+    }
+    .gantt td.timeline-cell.section-cell{
+      border-bottom:1px solid #333;
+      background:#151515;
+    }
+
+    /* Bars */
+    .bar{
+      position:absolute;
+      height:16px;
+      top:6px;
+      border-radius:3px;
+      cursor:pointer;
+      z-index:2;
+      min-width:6px;
+    }
+    .bar.green{background:#B7E39B}
+    .bar.teal{background:#5BB5A2}
+    .bar.coral{background:#E8856E}
+    .bar.purple{background:#A889BD}
+
+    /* Today marker */
+    .today-marker{
+      position:absolute;
+      top:0;
+      bottom:0;
+      width:2px;
+      background:#ff4444;
+      z-index:3;
+      pointer-events:none;
+    }
+    .today-label{
+      position:absolute;
+      top:-18px;
+      transform:translateX(-50%);
+      font-size:9px;
+      color:#ff4444;
+      white-space:nowrap;
+      font-weight:600;
+    }
+
+    /* Tooltip */
+    .tooltip{
+      display:none;
+      position:fixed;
+      background:#222;
+      border:1px solid #555;
+      border-radius:6px;
+      padding:10px 14px;
+      font-size:12px;
+      color:#F5F7FA;
+      z-index:200;
+      pointer-events:none;
+      max-width:350px;
+      box-shadow:0 4px 12px rgba(0,0,0,.5);
+    }
+    .tooltip .tt-name{
+      font-weight:600;
+      margin-bottom:4px;
+    }
+    .tooltip .tt-dates{
+      color:#B7E39B;
+      font-size:11px;
+    }
+    .tooltip .tt-section{
+      color:#999;
+      font-size:11px;
+      margin-top:2px;
+    }
+
+    /* SVG overlay for dependency arrows */
+    svg.dep-overlay{
+      position:absolute;
+      top:0;
+      left:0;
+      width:100%;
+      height:100%;
+      pointer-events:none;
+      z-index:4;
+    }
+
+    /* Footer */
+    footer{
+      background:#111111;
+      border-top:1px solid #333;
+      padding:24px 32px;
+      display:flex;
+      align-items:center;
+      gap:16px;
+      flex-wrap:wrap;
+    }
+    footer img{height:36px}
+    footer .fallback-logo{
+      font-size:18px;
+      font-weight:700;
+      letter-spacing:2px;
+      color:#F5F7FA;
+    }
+    .footer-text{flex:1}
+    .footer-text a{
+      color:#B7E39B;
+      text-decoration:none;
+    }
+    .footer-text a:hover{text-decoration:underline}
+    .disclaimer{
+      font-size:10px;
+      color:#666;
+      line-height:1.6;
+      width:100%;
+      margin-top:8px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <img src="https://gravityglobal-be.glean.com/api/v1/downloadchatfile/acff5adef5624f4e94aeab0a326b8e22"
+         alt="Gravity Global"
+         onerror="this.style.display='none';this.nextElementSibling.style.display='block'">
+    <span class="fallback-logo" style="display:none">gravity global</span>
+  </header>
+
+  <div class="container">
+    <h1>TEST for Timeline</h1>
+    <div class="subtitle">Project Timeline · Generated 1 April 2026</div>
+
+    <div class="timeline-toolbar">
+      <button id="expandAllBtn" type="button">Expand all</button>
+      <button id="collapseAllBtn" type="button">Collapse all</button>
+    </div>
+
+    <div class="gantt-wrapper" id="ganttWrapper">
+      <table class="gantt" id="ganttTable">
+        <thead id="ganttHead"></thead>
+        <tbody id="ganttBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="tooltip" id="tooltip"></div>
+
+  <footer>
+    <img src="https://gravityglobal-be.glean.com/api/v1/downloadchatfile/acff5adef5624f4e94aeab0a326b8e22"
+         alt="Gravity Global"
+         onerror="this.style.display='none';this.nextElementSibling.style.display='block'">
+    <span class="fallback-logo" style="display:none">gravity global</span>
+    <div class="footer-text">
+      <a href="https://www.gravityglobal.com" target="_blank">gravityglobal.com</a>
+    </div>
+    <div class="disclaimer">
+      CONFIDENTIAL &copy; Gravity Global.
+      All Rights Reserved.
+      This document and its contents are the proprietary and confidential property of Gravity Global.
+      It is intended solely for the use of the intended recipient(s).
+      Any unauthorised reproduction, distribution, or disclosure is strictly prohibited.
+      The information contained herein is provided for planning purposes only and is subject to change.
+      Gravity Global makes no warranties regarding the accuracy or completeness of the information presented.
+      For queries, please contact your Gravity Global account manager.
+    </div>
+  </footer>
+
+  <script>
+    const LOGO_URL = "https://gravityglobal-be.glean.com/api/v1/downloadchatfile/acff5adef5624f4e94aeab0a326b8e22";
+
+    // Timeline range: Mon 16 Mar 2026 to Sun 21 Jun 2026 = 14 weeks
+    const timelineStart = new Date(2026, 2, 16); // Mon 16 Mar (month is 0-based)
+    const NUM_WEEKS = 14;
+
+    // Fixed "today" for this static version: 1 April 2026
+    const today = new Date(2026, 3, 1); // 1 Apr 2026
+
+    const COLORS = ['green','teal','coral','purple'];
+    let colorIdx = 0;
+    function nextColor(){ return COLORS[(colorIdx++) % COLORS.length]; }
+
+    function monthForWeek(weekStart) {
+      return weekStart.toLocaleDateString('en-GB',{month:'short'});
+    }
+
+    // Data structure (trimmed example to keep file readable; extend as needed)
+    const sections = [
+      {
+        name: "Project Setup",
+        tasks: [
+          {
+            id:"t1",
+            name:"Get project details",
+            start:null,
+            end:null,
+            subtasks:[
+              {id:"t1s1",name:"Get SOW and review",start:null,end:null,subtasks:[]},
+              {id:"t1s2",name:"Obtain project code and distribute to team",start:null,end:null,subtasks:[]},
+              {id:"t1s3",name:"Share key project details with development team",start:null,end:null,subtasks:[]}
+            ]
+          },
+          {
+            id:"t2",
+            name:"Setup project tools",
+            start:"2026-06-17",
+            end:"2026-06-17",
+            subtasks:[
+              {id:"t2s1",name:"Complete initial Asana setup",start:null,end:null,subtasks:[]},
+              {id:"t2s2",name:"Create Smartsheet timeline",start:null,end:null,subtasks:[]},
+              {id:"t2s3",name:"Request Teams/Sharepoint",start:null,end:null,subtasks:[]}
+            ]
+          },
+          { id:"t3", name:"Request your team", start:"2026-04-24", end:"2026-04-24", subtasks:[] },
+          {
+            id:"t4",
+            name:"Internal Kickoff Meeting",
+            start:"2026-05-28",
+            end:"2026-05-28",
+            subtasks:[
+              {id:"t4s1",name:"Create Internal Kickoff Deck",start:null,end:null,subtasks:[]},
+              {id:"t4s2",name:"Schedule Internal Kickoff meeting",start:null,end:null,subtasks:[]},
+              {id:"t4s3",name:"Run Internal Kickoff meeting",start:null,end:null,subtasks:[]}
+            ]
+          }
+        ]
+      },
+      {
+        name: "Discover",
+        tasks: [
+          {id:"d1",name:"Collect Assets from Client",start:"2026-05-03",end:"2026-05-08",subtasks:[]},
+          {
+            id:"d2",
+            name:"Internal Review of Client Assets",
+            start:null,
+            end:"2026-04-10",
+            subtasks:[
+              {id:"d2s1",name:"UX Internal Review of Assets",start:null,end:null,subtasks:[]},
+              {id:"d2s2",name:"Content Internal Review of Assets",start:null,end:null,subtasks:[]},
+              {id:"d2s3",name:"SEO Internal Review of Assets",start:null,end:null,subtasks:[]}
+            ]
+          }
+        ]
+      },
+      {
+        name: "Copywriting",
+        tasks: [
+          {id:"c1",name:"C.I. Check-In: Copywriting Status",start:null,end:null,subtasks:[]},
+          {
+            id:"c4",
+            name:"Copywriting: GG-Provided Copy",
+            start:null,
+            end:"2026-04-30",
+            subtasks:[
+              {id:"c4s1",name:"Writer: Review Creative Brief",start:"2026-03-16",end:"2026-03-19",subtasks:[]},
+              {
+                id:"c4s2",
+                name:"(Batch 1) Page 1: Webpage Name",
+                start:"2026-03-20",
+                end:"2026-03-30",
+                subtasks:[]
+              },
+              {
+                id:"c4s3",
+                name:"(Batch 1) Page 2: Webpage Name",
+                start:"2026-03-30",
+                end:"2026-04-03",
+                subtasks:[]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        name: "Development",
+        tasks: [
+          {id:"dv1",name:"Send details to development team",start:null,end:null,subtasks:[]},
+          {id:"dv2",name:"Content Delivery",start:null,end:null,subtasks:[]},
+          {id:"dv3",name:"Setup internal development kickoff",start:null,end:null,subtasks:[]},
+          {id:"dv4",name:"Internal development kickoff",start:null,end:null,subtasks:[]}
+        ]
+      },
+      {
+        name: "Out of Offices",
+        tasks: [
+          {id:"o1",name:"Tasha OOO",start:"2026-03-23",end:"2026-03-27",subtasks:[]},
+          {id:"o2",name:"Adri OOO",start:null,end:"2026-03-16",subtasks:[]}
+        ]
+      }
+    ];
+
+    // Dependencies: right side of "from" -> left side of "to"
+    const dependencies = [
+      { from: "c4s1", to: "c4s2" },
+      { from: "c4s2", to: "c4s3" }
+    ];
+
+    const COL_W = 70;
+    const ROW_H = 28;
+    const TASK_COL_W = 320;
+
+    function dayOffset(dateStr) {
+      const d = new Date(dateStr + 'T00:00:00');
+      const diff = (d - timelineStart) / (1000*60*60*24);
+      return diff;
+    }
+    function dayToX(dateStr) {
+      const off = dayOffset(dateStr);
+      return (off / 7) * COL_W;
+    }
+
+    // Build header
+    const thead = document.getElementById('ganttHead');
+    let headRow = '<tr><th class="task-header">Task</th>';
+    for (let w = 0; w < NUM_WEEKS; w++) {
+      const wStart = new Date(timelineStart);
+      wStart.setDate(wStart.getDate() + w * 7);
+      const prevWStart = new Date(timelineStart);
+      prevWStart.setDate(prevWStart.getDate() + (w-1) * 7);
+      const isMonthBoundary = w === 0 || wStart.getMonth() !== prevWStart.getMonth();
+      const cls = isMonthBoundary ? 'week-col month-boundary' : 'week-col';
+      const label = isMonthBoundary
+        ? monthForWeek(wStart) + ' · Wk ' + (w+1)
+        : 'Wk ' + (w+1);
+      headRow += `<th class="${cls}">${label}</th>`;
+    }
+    headRow += '</tr>';
+    thead.innerHTML = headRow;
+
+    // Build body
+    const tbody = document.getElementById('ganttBody');
+    let rowIndex = 0;
+    const rowPositions = {}; // id -> rowIndex
+
+    function formatDate(dateStr) {
+      if (!dateStr) return '';
+      const d = new Date(dateStr + 'T00:00:00');
+      return d.toLocaleDateString('en-GB', { day:'numeric', month:'short', year:'numeric' });
+    }
+
+    function renderRow(item, level, sectionId, sectionColor, parentId) {
+      const cls = level === 0 ? 'parent-task' : level === 1 ? 'subtask' : 'subsubtask';
+      const hasStart = !!item.start;
+      const hasEnd = !!item.end;
+      const hasDates = hasStart || hasEnd;
+
+      let dateLabel = '';
+      if (hasStart && hasEnd && item.start !== item.end) {
+        dateLabel = formatDate(item.start) + ' – ' + formatDate(item.end);
+      } else if (hasEnd) {
+        dateLabel = formatDate(item.end);
+      } else if (hasStart) {
+        dateLabel = formatDate(item.start);
+      }
+
+      const hasChildren = item.subtasks && item.subtasks.length > 0;
+      const toggleHtml = hasChildren
+        ? '<span class="task-toggle" data-toggle="task" aria-label="Toggle task">▾</span>'
+        : '<span class="task-toggle empty" aria-hidden="true"></span>';
+
+      let row = `<tr data-id="${item.id}" data-level="${level}" data-section-id="${sectionId}"` +
+                (parentId ? ` data-parent="${parentId}"` : '') +
+                '>';
+
+      row += `<td class="task-name ${cls}" title="${item.name}${dateLabel ? ' | ' + dateLabel : ''}">
+        ${toggleHtml}${item.name}
+      </td>`;
+
+      for (let w = 0; w < NUM_WEEKS; w++) {
+        const wStart = new Date(timelineStart);
+        wStart.setDate(wStart.getDate() + w * 7);
+        const prevWStart = new Date(timelineStart);
+        prevWStart.setDate(prevWStart.getDate() + (w-1) * 7);
+        const isMonthBoundary = w === 0 || wStart.getMonth() !== prevWStart.getMonth();
+        const mbCls = isMonthBoundary ? ' month-boundary' : '';
+        row += `<td class="timeline-cell${mbCls}" data-week="${w}"></td>`;
+      }
+      row += '</tr>';
+
+      tbody.insertAdjacentHTML('beforeend', row);
+
+      if (hasDates) {
+        const tr = tbody.lastElementChild;
+        const startDate = item.start || item.end;
+        const endDate = item.end || item.start;
+        const x1 = dayToX(startDate);
+        const x2 = dayToX(endDate) + (startDate === endDate
+          ? 6
+          : (dayOffset(endDate) - dayOffset(startDate) + 1) / 7 * COL_W);
+
+        const firstCell = tr.querySelector('.timeline-cell');
+        if (firstCell) {
+          const bar = document.createElement('div');
+          bar.className = 'bar ' + sectionColor;
+          bar.style.left = x1 + 'px';
+          bar.style.width = Math.max(6, x2 - x1) + 'px';
+          const tooltipText = item.name + '\n' + dateLabel + '\n' + sectionId;
+          bar.setAttribute('data-tooltip', tooltipText);
+          bar.setAttribute('data-name', item.name);
+          bar.setAttribute('data-dates', dateLabel);
+          bar.setAttribute('data-section', sectionId);
+          firstCell.style.position = 'relative';
+          firstCell.appendChild(bar);
+        }
+      }
+
+      rowPositions[item.id] = rowIndex;
+      rowIndex++;
+
+      if (item.subtasks) {
+        for (const sub of item.subtasks) {
+          renderRow(sub, level + 1, sectionId, sectionColor, item.id);
+        }
+      }
+    }
+
+    const sectionColors = ['green','teal','coral','purple','green','teal','coral','purple'];
+
+    sections.forEach((section, si) => {
+      const sectionId = 'sec' + si;
+
+      // Section header row with toggle
+      let secRow = `<tr class="section-header" data-section-id="${sectionId}">`;
+      secRow += `<td class="task-name section-row">
+        <span class="task-toggle" data-toggle="section" aria-label="Toggle section">▾</span>
+        ${section.name}
+      </td>`;
+      for (let w = 0; w < NUM_WEEKS; w++) {
+        const wStart = new Date(timelineStart);
+        wStart.setDate(wStart.getDate() + w * 7);
+        const prevWStart = new Date(timelineStart);
+        prevWStart.setDate(prevWStart.getDate() + (w-1) * 7);
+        const isMonthBoundary = w === 0 || wStart.getMonth() !== prevWStart.getMonth();
+        const mbCls = isMonthBoundary ? ' month-boundary' : '';
+        secRow += `<td class="timeline-cell section-cell${mbCls}" data-week="${w}"></td>`;
+      }
+      secRow += '</tr>';
+      tbody.insertAdjacentHTML('beforeend', secRow);
+      rowIndex++;
+
+      const color = sectionColors[si % sectionColors.length];
+      for (const task of section.tasks) {
+        renderRow(task, 0, sectionId, color, null);
+      }
+    });
+
+    // Today marker
+    const todayX = dayToX('2026-04-01');
+    const allRows = tbody.querySelectorAll('tr');
+    allRows.forEach(tr => {
+      const firstCell = tr.querySelector('.timeline-cell');
+      if (firstCell) {
+        firstCell.style.position = 'relative';
+        const marker = document.createElement('div');
+        marker.className = 'today-marker';
+        marker.style.left = todayX + 'px';
+        firstCell.appendChild(marker);
+      }
+    });
+    const firstTr = tbody.querySelector('tr');
+    if (firstTr) {
+      const firstCell = firstTr.querySelector('.timeline-cell');
+      if (firstCell) {
+        const label = document.createElement('div');
+        label.className = 'today-label';
+        label.textContent = 'Today';
+        label.style.position = 'absolute';
+        label.style.left = todayX + 'px';
+        label.style.top = '-2px';
+        label.style.transform = 'translateX(-50%)';
+        firstCell.appendChild(label);
+      }
+    }
+
+    // Tooltip
+    const tooltip = document.getElementById('tooltip');
+    function attachTooltipHandlers() {
+      document.querySelectorAll('.bar').forEach(bar => {
+        bar.addEventListener('mouseenter', e => {
+          tooltip.innerHTML = `<div class="tt-name">${bar.dataset.name}</div>
+            <div class="tt-dates">${bar.dataset.dates}</div>
+            <div class="tt-section">${bar.dataset.section}</div>`;
+          tooltip.style.display = 'block';
+        });
+        bar.addEventListener('mousemove', e => {
+          tooltip.style.left = (e.clientX + 12) + 'px';
+          tooltip.style.top = (e.clientY - 10) + 'px';
+        });
+        bar.addEventListener('mouseleave', () => {
+          tooltip.style.display = 'none';
+        });
+      });
+    }
+    attachTooltipHandlers();
+
+    // Collapsing behaviour
+    function setSectionCollapsed(sectionRow, collapsed) {
+      const icon = sectionRow.querySelector('.task-toggle[data-toggle="section"]');
+      if (icon && !icon.classList.contains('empty')) {
+        icon.textContent = collapsed ? '▸' : '▾';
+      }
+
+      let tr = sectionRow.nextElementSibling;
+      while (tr && !tr.classList.contains('section-header')) {
+        if (collapsed) {
+          tr.classList.add('collapsed');
+        } else {
+          tr.classList.remove('collapsed');
+        }
+        tr = tr.nextElementSibling;
+      }
+    }
+
+    function toggleTaskRow(row) {
+      const level = parseInt(row.dataset.level, 10);
+      const icon = row.querySelector('.task-toggle[data-toggle="task"]');
+      if (!icon || icon.classList.contains('empty')) return;
+
+      const currentlyCollapsed = icon.textContent === '▸';
+      const makeCollapsed = !currentlyCollapsed;
+      icon.textContent = makeCollapsed ? '▸' : '▾';
+
+      let tr = row.nextElementSibling;
+      while (tr && !tr.classList.contains('section-header')) {
+        const trLevel = parseInt(tr.dataset.level || '0', 10);
+        if (trLevel <= level) break;
+
+        if (makeCollapsed) {
+          tr.classList.add('collapsed');
+        } else {
+          tr.classList.remove('collapsed');
+        }
+        tr = tr.nextElementSibling;
+      }
+    }
+
+    function setupCollapsing() {
+      // Section header toggles
+      tbody.querySelectorAll('tr.section-header .task-toggle[data-toggle="section"]').forEach(toggle => {
+        toggle.addEventListener('click', e => {
+          e.stopPropagation();
+          const row = toggle.closest('tr');
+          const collapsed = toggle.textContent === '▾';
+          setSectionCollapsed(row, collapsed);
+        });
+      });
+
+      // Parent task toggles
+      tbody.querySelectorAll('tr[data-level="0"] .task-toggle[data-toggle="task"]').forEach(toggle => {
+        toggle.addEventListener('click', e => {
+          e.stopPropagation();
+          const row = toggle.closest('tr');
+          toggleTaskRow(row);
+        });
+      });
+
+      // Expand/collapse all buttons
+      const expandAllBtn = document.getElementById('expandAllBtn');
+      const collapseAllBtn = document.getElementById('collapseAllBtn');
+
+      if (expandAllBtn) {
+        expandAllBtn.addEventListener('click', () => {
+          tbody.querySelectorAll('tr.section-header').forEach(row => setSectionCollapsed(row, false));
+          tbody.querySelectorAll('tr[data-level="0"] .task-toggle[data-toggle="task"]').forEach(t => {
+            if (!t.classList.contains('empty')) t.textContent = '▾';
+          });
+          tbody.querySelectorAll('tr').forEach(tr => tr.classList.remove('collapsed'));
+        });
+      }
+
+      if (collapseAllBtn) {
+        collapseAllBtn.addEventListener('click', () => {
+          tbody.querySelectorAll('tr.section-header').forEach(row => setSectionCollapsed(row, true));
+          tbody.querySelectorAll('tr[data-level="0"] .task-toggle[data-toggle="task"]').forEach(t => {
+            if (!t.classList.contains('empty')) t.textContent = '▸';
+          });
+        });
+      }
+    }
+    setupCollapsing();
+
+// Dependency arrows using SVG overlay: route underneath the SOURCE bar
+setTimeout(() => {
+  const wrapper = document.getElementById('ganttWrapper');
+  const table = document.getElementById('ganttTable');
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.classList.add('dep-overlay');
+  svg.setAttribute('width', table.offsetWidth);
+  svg.setAttribute('height', table.offsetHeight);
+  svg.style.position = 'absolute';
+  svg.style.top = '0';
+  svg.style.left = '0';
+  wrapper.style.position = 'relative';
+  wrapper.appendChild(svg);
+
+  // Arrow marker
+  const defs = document.createElementNS('http://www.w3.org/2000/svg', 'defs');
+  const marker = document.createElementNS('http://www.w3.org/2000/svg', 'marker');
+  marker.setAttribute('id', 'arrowhead');
+  marker.setAttribute('markerWidth', '8');
+  marker.setAttribute('markerHeight', '6');
+  marker.setAttribute('refX', '8');
+  marker.setAttribute('refY', '3');
+  marker.setAttribute('orient', 'auto');
+  const polygon = document.createElementNS('http://www.w3.org/2000/svg', 'polygon');
+  polygon.setAttribute('points', '0 0, 8 3, 0 6');
+  polygon.setAttribute('fill', '#B7E39B');
+  marker.appendChild(polygon);
+  defs.appendChild(marker);
+  svg.appendChild(defs);
+
+  dependencies.forEach((dep, i) => {
+    const srcBar = document.querySelector(`tr[data-id="${dep.from}"] .bar`);
+    const tgtBar = document.querySelector(`tr[data-id="${dep.to}"] .bar`);
+    if (!srcBar || !tgtBar) return;
+
+    const srcRect = srcBar.getBoundingClientRect();
+    const tgtRect = tgtBar.getBoundingClientRect();
+    const wrapperRect = wrapper.getBoundingClientRect();
+
+    // Right edge + centre of SOURCE bar
+    const x1 = srcRect.right - wrapperRect.left;
+    const y1 = srcRect.top + srcRect.height / 2 - wrapperRect.top;
+
+    // Left edge + centre of TARGET bar
+    const x2 = tgtRect.left - wrapperRect.left;
+    const y2 = tgtRect.top + tgtRect.height / 2 - wrapperRect.top;
+
+    // Lane is defined ONLY by the source bar: just under its bottom edge
+    const laneBase =
+      y1 + srcRect.height / 2 + 4;  // bottom of source bar + 4px
+    const routeY = laneBase + i * 4; // small extra offset per dependency
+
+    const startH = x1 + 8;  // short horizontal from source
+    const endH   = x2 - 8;  // short horizontal before target
+
+    const path = document.createElementNS('http://www.w3.org/2000/svg', 'polyline');
+    path.setAttribute(
+      'points',
+      [
+        `${x1},${y1}`,        // from right edge of source
+        `${startH},${y1}`,    // small horizontal out
+        `${startH},${routeY}`,// drop under source bar
+        `${endH},${routeY}`,  // run horizontally under source
+        `${endH},${y2}`,      // go up/down towards target
+        `${x2},${y2}`         // into left edge of target
+      ].join(' ')
+    );
+    path.setAttribute('fill', 'none');
+    path.setAttribute('stroke', '#B7E39B');
+    path.setAttribute('stroke-width', '1.5');
+    path.setAttribute('marker-end', 'url(#arrowhead)');
+    svg.appendChild(path);
+  });
+}, 200);
+  </script>
+</body>
+</html>
